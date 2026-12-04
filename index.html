@@ -1,0 +1,735 @@
+  <!DOCTYPE html>
+<html lang="uz" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkTrack Pro — Xodimlar Davomati va Ish Vaqti Nazorati</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#1e3a8a',
+                        accent: '#2563eb'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Yon menyu (Sidebar) -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-300 flex flex-col">
+            <div class="h-16 flex items-center justify-between px-6 border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white">
+                        <i class="fa-solid fa-fingerprint"></i>
+                    </div>
+                    <span class="font-bold text-lg tracking-wide">WorkTrack<span class="text-blue-400">Pro</span></span>
+                </div>
+                <button id="closeSidebar" class="lg:hidden text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-4">
+                <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700/60">
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Joriy smena jadvali</p>
+                    <div class="flex items-center justify-between mt-1.5">
+                        <span class="text-sm font-bold text-white" id="sidebarShiftDisplay">09:00 — 18:00</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-medium">Faol</span>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex-1 px-4 space-y-1.5 overflow-y-auto">
+                <button onclick="switchTab('attendance')" data-tab="attendance" class="nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl bg-blue-600 text-white transition">
+                    <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
+                    Kunlik Davomat
+                </button>
+                <button onclick="switchTab('terminal')" data-tab="terminal" class="nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-300 hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-id-card-clip w-5 text-center"></i>
+                    Kirish/Chiqish Terminali
+                </button>
+                <button onclick="switchTab('employees')" data-tab="employees" class="nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-300 hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-users-gear w-5 text-center"></i>
+                    Xodimlar Bazasi
+                </button>
+                <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-300 hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-sliders w-5 text-center"></i>
+                    Ish Vaqti Sozlamalari
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+                <span>Tizim holati:</span>
+                <span class="flex items-center gap-1.5 text-emerald-400 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Onlayn
+                </span>
+            </div>
+        </aside>
+
+        <!-- Asosiy oyna -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            
+            <!-- Yuqori panel -->
+            <header class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 lg:px-8">
+                <div class="flex items-center gap-4">
+                    <button id="openSidebar" class="lg:hidden text-slate-600 dark:text-slate-300 text-xl">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2 id="headerTitle" class="font-bold text-base sm:text-lg">Kunlik Davomat Monitoringi</h2>
+                        <p id="liveClock" class="text-xs text-slate-500 dark:text-slate-400 font-mono">Yuklanmoqda...</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button onclick="exportCSV()" class="hidden sm:flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                        <i class="fa-solid fa-file-excel text-emerald-600"></i> Hisobotni yuklash
+                    </button>
+                    <button id="themeToggle" class="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                    <button onclick="openModal('checkinModal')" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span>Vaqt belgilash</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Kontent maydoni -->
+            <main class="flex-1 overflow-y-auto p-4 lg:p-8">
+
+                <!-- 1. KUNLIK DAVOMAT TABI -->
+                <section id="tab-attendance" class="tab-content space-y-6">
+                    
+                    <!-- Statistika kartochkalari -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase text-slate-400">Jami xodimlar</span>
+                                <span class="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
+                            </div>
+                            <h3 id="statTotal" class="text-3xl font-bold mt-2">0</h3>
+                            <p class="text-xs text-slate-500 mt-1">Shtat jadvali bo'yicha</p>
+                        </div>
+
+                        <!-- YASHIL: O'z vaqtida kelganlar -->
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border-l-4 border-l-emerald-500 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase text-emerald-600 dark:text-emerald-400">Vaqtida kelgan (Yashil)</span>
+                                <span class="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></span>
+                            </div>
+                            <h3 id="statOnTime" class="text-3xl font-bold mt-2 text-emerald-600 dark:text-emerald-400">0</h3>
+                            <p class="text-xs text-slate-500 mt-1" id="ruleOnTimeText">09:00 gacha kelganlar</p>
+                        </div>
+
+                        <!-- SARIQ: Kechikib kelganlar -->
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border-l-4 border-l-amber-400 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase text-amber-600 dark:text-amber-400">Kechikkan (Sariq)</span>
+                                <span class="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-500 flex items-center justify-center"><i class="fa-solid fa-clock"></i></span>
+                            </div>
+                            <h3 id="statLate" class="text-3xl font-bold mt-2 text-amber-500">0</h3>
+                            <p class="text-xs text-slate-500 mt-1">Belgilangan vaqtdan kech</p>
+                        </div>
+
+                        <!-- QIZIL: Kelmaganlar -->
+                        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase text-rose-600 dark:text-rose-400">Kelmagan (Qizil)</span>
+                                <span class="w-9 h-9 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-circle-xmark"></i></span>
+                            </div>
+                            <h3 id="statAbsent" class="text-3xl font-bold mt-2 text-rose-600 dark:text-rose-400">0</h3>
+                            <p class="text-xs text-slate-500 mt-1">Ishga kelmagan xodimlar</p>
+                        </div>
+                    </div>
+
+                    <!-- Filtr va Qidiruv paneli -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-blue-600 transition">Barchasi</button>
+                                <button onclick="setFilter('ontime')" data-filter="ontime" class="filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 hover:bg-emerald-100 transition">● Vaqtida kelgan</button>
+                                <button onclick="setFilter('late')" data-filter="late" class="filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 hover:bg-amber-100 transition">● Kechikkan</button>
+                                <button onclick="setFilter('absent')" data-filter="absent" class="filter-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 hover:bg-rose-100 transition">● Kelmagan</button>
+                            </div>
+
+                            <div class="relative w-full sm:w-64">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="searchInput" placeholder="F.I.SH yoki bo'lim bo'yicha..." class="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <!-- Davomat jadvali -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                                        <th class="py-3.5 px-5 font-semibold">Xodim</th>
+                                        <th class="py-3.5 px-5 font-semibold">Bo'lim / Lavozim</th>
+                                        <th class="py-3.5 px-5 font-semibold">Ish jadvali</th>
+                                        <th class="py-3.5 px-5 font-semibold">Kelgan vaqti</th>
+                                        <th class="py-3.5 px-5 font-semibold">Ketgan vaqti</th>
+                                        <th class="py-3.5 px-5 font-semibold">Ishlagan soati</th>
+                                        <th class="py-3.5 px-5 font-semibold">Holat</th>
+                                        <th class="py-3.5 px-5 font-semibold text-right">Boshqaruv</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attendanceTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. KIRISH/CHIQISH TERMINALI TABI -->
+                <section id="tab-terminal" class="tab-content hidden max-w-3xl mx-auto space-y-6">
+                    <div class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-4">
+                        <div class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 mx-auto flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-id-badge"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">Elektron Turniket / Nazorat Terminali</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">Xodimni tanlang va kelish yoki ketish tugmasini bosing. Tizim joriy vaqt asosida holatni avtomatik ranglaydi.</p>
+
+                        <div class="max-w-md mx-auto pt-2 space-y-4 text-left">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">Xodimni tanlang</label>
+                                <select id="terminalEmpSelect" class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 pt-2">
+                                <button onclick="terminalAction('in')" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm">
+                                    <i class="fa-solid fa-right-to-bracket"></i> Ishga keldi (IN)
+                                </button>
+                                <button onclick="terminalAction('out')" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-semibold text-sm transition shadow-sm">
+                                    <i class="fa-solid fa-right-from-bracket"></i> Ishdan ketdi (OUT)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. XODIMLAR BAZASI TABI -->
+                <section id="tab-employees" class="tab-content hidden space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-xl font-bold">Xodimlar Ro'yxati</h3>
+                            <p class="text-sm text-slate-500">Yangi xodim qo'shish yoki mavjud xodimlarni boshqarish.</p>
+                        </div>
+                        <button onclick="openModal('addEmpModal')" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                            <i class="fa-solid fa-user-plus"></i> Yangi xodim qo'shish
+                        </button>
+                    </div>
+                    <div id="employeesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </section>
+
+                <!-- 4. ISH VAQTI SOZLAMALARI TABI -->
+                <section id="tab-settings" class="tab-content hidden max-w-xl space-y-6">
+                    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+                        <div>
+                            <h3 class="text-lg font-bold">Korxona Ish Vaqti Tartibi</h3>
+                            <p class="text-xs text-slate-500 mt-1">Belgilangan boshlanish vaqtidan keyin kelgan xodimlar avtomatik <span class="text-amber-500 font-semibold">Sariq (Kechikkan)</span> holatiga o'tadi.</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">Ish boshlanish vaqti</label>
+                                <input type="time" id="settingStartTime" value="09:00" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">Ish tugash vaqti</label>
+                                <input type="time" id="settingEndTime" value="18:00" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1">Ruxsat etilgan kechikish (daqiqa)</label>
+                            <input type="number" id="settingGrace" value="5" min="0" max="60" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                            <p class="text-[11px] text-slate-400 mt-1">Masalan: 09:00 va 5 daqiqa bo'lsa, 09:05 gacha yashil hisoblanadi.</p>
+                        </div>
+
+                        <div class="pt-2 flex flex-wrap gap-3">
+                            <button onclick="saveWorkSettings()" class="px-5 py-2.5 text-sm font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition">
+                                Saqlash va qayta hisoblash
+                            </button>
+                            <button onclick="resetDemoData()" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition">
+                                Demo ma'lumotlarni tiklash
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL: KELISH / KETISH VAQTINI QO'LDA BELGILASH -->
+    <div id="checkinModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Xodim vaqtini qayd etish</h3>
+                <button onclick="closeModal('checkinModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="manualTimeForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Xodim</label>
+                    <select id="modalEmpSelect" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Holat turi</label>
+                    <select id="modalStatusType" onchange="toggleTimeInputs()" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        <option value="present">Ishga keldi (Vaqt bo'yicha aniqlash)</option>
+                        <option value="absent">Ishga kelmadi (Qizil)</option>
+                    </select>
+                </div>
+                <div id="timeInputsWrapper" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Kelgan vaqti</label>
+                        <input type="time" id="modalCheckIn" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Ketgan vaqti (ixtiyoriy)</label>
+                        <input type="time" id="modalCheckOut" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeModal('checkinModal')" class="px-4 py-2 text-sm rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Bekor qilish</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: YANGI XODIM QO'SHISH -->
+    <div id="addEmpModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Yangi xodim qo'shish</h3>
+                <button onclick="closeModal('addEmpModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="addEmpForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">F.I.SH</label>
+                    <input type="text" id="newEmpName" required placeholder="Masalan: Rustamov Bekzod" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Bo'lim</label>
+                    <input type="text" id="newEmpDept" required placeholder="Masalan: Moliya bo'limi" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Lavozim</label>
+                    <input type="text" id="newEmpRole" required placeholder="Masalan: Bosh hisobchi" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeModal('addEmpModal')" class="px-4 py-2 text-sm rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Bekor qilish</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white">Qo'shish</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Xabarnoma (Toast) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5">
+        <i class="fa-solid fa-circle-info text-blue-400"></i>
+        <span id="toastMsg"></span>
+    </div>
+
+    <script>
+        // Ish vaqti sozlamalari
+        let config = JSON.parse(localStorage.getItem('wt_config')) || {
+            startTime: "09:00",
+            endTime: "18:00",
+            graceMinutes: 5
+        };
+
+        // Boshlang'ich realistik xodimlar ro'yxati
+        const initialEmployees = [
+            { id: 101, name: "Karimov Azizbek", dept: "Boshqaruv", role: "Ijrochi direktor", checkIn: "08:48", checkOut: "18:05" },
+            { id: 102, name: "Rahimova Dilnoza", dept: "Moliya", role: "Bosh hisobchi", checkIn: "08:59", checkOut: "18:00" },
+            { id: 103, name: "Aliyev Jasur", dept: "IT Departamenti", role: "Tizim administratori", checkIn: "09:24", checkOut: "" },
+            { id: 104, name: "Usmonov Sardor", dept: "Sotuv bo'limi", role: "Menejer", checkIn: null, checkOut: null },
+            { id: 105, name: "Tosheva Malika", dept: "HR Bo'limi", role: "Kadrlar bo'yicha mutaxassis", checkIn: "08:55", checkOut: "17:58" },
+            { id: 106, name: "Qodirov Jamshid", dept: "Logistika", role: "Koordinator", checkIn: "09:42", checkOut: "" },
+            { id: 107, name: "Nazarova Sevara", dept: "Marketing", role: "Marketolog", checkIn: null, checkOut: null }
+        ];
+
+        let employees = JSON.parse(localStorage.getItem('wt_employees')) || JSON.parse(JSON.stringify(initialEmployees));
+        let activeFilter = 'all';
+        let searchTerm = '';
+
+        // Vaqtni daqiqalarga o'tkazish ("09:15" -> 555)
+        function timeToMinutes(timeStr) {
+            if (!timeStr) return null;
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        // Xodim holatini aniqlash: 'ontime' (Yashil), 'late' (Sariq), 'absent' (Qizil)
+        function getAttendanceStatus(emp) {
+            if (!emp.checkIn) {
+                return { code: 'absent', label: 'Kelmagan', lateMins: 0 };
+            }
+            const inMins = timeToMinutes(emp.checkIn);
+            const startMins = timeToMinutes(config.startTime);
+            const allowedMins = startMins + Number(config.graceMinutes);
+
+            if (inMins <= allowedMins) {
+                return { code: 'ontime', label: 'Vaqtida kelgan', lateMins: 0 };
+            } else {
+                return { code: 'late', label: `Kechikkan (+${inMins - startMins} daq)`, lateMins: inMins - startMins };
+            }
+        }
+
+        // Ishlagan soatni hisoblash
+        function calculateDuration(checkIn, checkOut) {
+            if (!checkIn) return "—";
+            const start = timeToMinutes(checkIn);
+            const end = checkOut ? timeToMinutes(checkOut) : timeToMinutes(getCurrentTimeStr());
+            const diff = end - start;
+            if (diff <= 0) return "0 soat 0 daq";
+            const h = Math.floor(diff / 60);
+            const m = diff % 60;
+            return `${h} soat ${m} daq${!checkOut ? ' (ishda)' : ''}`;
+        }
+
+        function getCurrentTimeStr() {
+            const now = new Date();
+            return now.toTimeString().slice(0, 5);
+        }
+
+        // Jadval va statistikani chizish
+        function renderAll() {
+            const tbody = document.getElementById('attendanceTableBody');
+            let countOnTime = 0, countLate = 0, countAbsent = 0;
+
+            employees.forEach(emp => {
+                const st = getAttendanceStatus(emp);
+                if (st.code === 'ontime') countOnTime++;
+                else if (st.code === 'late') countLate++;
+                else countAbsent++;
+            });
+
+            document.getElementById('statTotal').textContent = employees.length;
+            document.getElementById('statOnTime').textContent = countOnTime;
+            document.getElementById('statLate').textContent = countLate;
+            document.getElementById('statAbsent').textContent = countAbsent;
+            document.getElementById('sidebarShiftDisplay').textContent = `${config.startTime} — ${config.endTime}`;
+            document.getElementById('ruleOnTimeText').textContent = `${config.startTime} (+${config.graceMinutes} daq) gacha`;
+
+            const filtered = employees.filter(emp => {
+                const st = getAttendanceStatus(emp);
+                const matchesFilter = activeFilter === 'all' || st.code === activeFilter;
+                const matchesSearch = emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                      emp.dept.toLowerCase().includes(searchTerm.toLowerCase());
+                return matchesFilter && matchesSearch;
+            });
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Ma'lumot topilmadi</td></tr>`;
+            } else {
+                filtered.forEach(emp => {
+                    const st = getAttendanceStatus(emp);
+                    
+                    // RANG BERISH TIZIMI (Yashil / Sariq / Qizil)
+                    let rowBg = '';
+                    let badgeHtml = '';
+                    let dotColor = '';
+
+                    if (st.code === 'ontime') {
+                        rowBg = 'bg-emerald-50/40 dark:bg-emerald-950/15 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/25';
+                        dotColor = 'bg-emerald-500';
+                        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${st.label}
+                        </span>`;
+                    } else if (st.code === 'late') {
+                        rowBg = 'bg-amber-50/50 dark:bg-amber-950/15 hover:bg-amber-50/90 dark:hover:bg-amber-950/25';
+                        dotColor = 'bg-amber-400';
+                        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span> ${st.label}
+                        </span>`;
+                    } else {
+                        rowBg = 'bg-rose-50/50 dark:bg-rose-950/15 hover:bg-rose-50/90 dark:hover:bg-rose-950/25';
+                        dotColor = 'bg-rose-500';
+                        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                            <span class="w-2 h-2 rounded-full bg-rose-500"></span> ${st.label}
+                        </span>`;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.className = `${rowBg} transition`;
+                    tr.innerHTML = `
+                        <td class="py-3.5 px-5">
+                            <div class="flex items-center gap-3">
+                                <div class="relative">
+                                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(emp.name)}&background=1e293b&color=fff" class="w-9 h-9 rounded-full">
+                                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${dotColor}"></span>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-slate-800 dark:text-slate-100">${emp.name}</p>
+                                    <p class="text-[11px] text-slate-400">ID: #${emp.id}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-5">
+                            <p class="font-medium text-xs">${emp.dept}</p>
+                            <p class="text-[11px] text-slate-400">${emp.role}</p>
+                        </td>
+                        <td class="py-3.5 px-5 font-mono text-xs text-slate-500">${config.startTime} - ${config.endTime}</td>
+                        <td class="py-3.5 px-5 font-mono font-bold ${st.code === 'late' ? 'text-amber-600 dark:text-amber-400' : st.code === 'ontime' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
+                            ${emp.checkIn || '— : —'}
+                        </td>
+                        <td class="py-3.5 px-5 font-mono text-slate-600 dark:text-slate-300">
+                            ${emp.checkOut || (emp.checkIn ? '<span class="text-xs text-blue-500 font-sans font-medium">Ish joyida</span>' : '— : —')}
+                        </td>
+                        <td class="py-3.5 px-5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                            ${calculateDuration(emp.checkIn, emp.checkOut)}
+                        </td>
+                        <td class="py-3.5 px-5">${badgeHtml}</td>
+                        <td class="py-3.5 px-5 text-right space-x-1">
+                            ${!emp.checkIn ? `
+                                <button onclick="quickCheckIn(${emp.id})" class="px-2.5 py-1 text-xs font-semibold rounded bg-emerald-600 hover:bg-emerald-700 text-white transition" title="Hozir keldi deb belgilash">Keldi</button>
+                            ` : !emp.checkOut ? `
+                                <button onclick="quickCheckOut(${emp.id})" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-700 hover:bg-slate-800 text-white transition" title="Hozir ketdi deb belgilash">Ketdi</button>
+                            ` : ''}
+                            <button onclick="openEditModal(${emp.id})" class="p-1.5 text-slate-400 hover:text-blue-600 transition" title="Vaqtni tahrirlash">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            populateSelects();
+            renderEmployeesGrid();
+            localStorage.setItem('wt_employees', JSON.stringify(employees));
+        }
+
+        // Tezkor Keldi / Ketdi tugmalari
+        function quickCheckIn(id) {
+            const now = getCurrentTimeStr();
+            employees = employees.map(e => e.id === id ? { ...e, checkIn: now, checkOut: '' } : e);
+            renderAll();
+            showToast(`Kelish vaqti qayd etildi: ${now}`);
+        }
+
+        function quickCheckOut(id) {
+            const now = getCurrentTimeStr();
+            employees = employees.map(e => e.id === id ? { ...e, checkOut: now } : e);
+            renderAll();
+            showToast(`Ketish vaqti qayd etildi: ${now}`);
+        }
+
+        // Terminal harakati
+        function terminalAction(type) {
+            const empId = Number(document.getElementById('terminalEmpSelect').value);
+            if (!empId) return;
+            if (type === 'in') quickCheckIn(empId);
+            else quickCheckOut(empId);
+        }
+
+        // Xodimlar bazasi kartochkalari
+        function renderEmployeesGrid() {
+            const grid = document.getElementById('employeesGrid');
+            grid.innerHTML = employees.map(emp => `
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center gap-3.5">
+                        <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(emp.name)}&background=2563eb&color=fff" class="w-11 h-11 rounded-full">
+                        <div>
+                            <h4 class="font-bold text-sm">${emp.name}</h4>
+                            <p class="text-xs text-slate-500">${emp.dept} • ${emp.role}</p>
+                            <span class="text-[11px] text-slate-400 font-mono">ID: #${emp.id}</span>
+                        </div>
+                    </div>
+                    <button onclick="removeEmployee(${emp.id})" class="text-slate-400 hover:text-rose-500 p-2" title="Xodimni o'chirish">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function removeEmployee(id) {
+            employees = employees.filter(e => e.id !== id);
+            renderAll();
+            showToast("Xodim bazadan o'chirildi");
+        }
+
+        // Selectlarni to'ldirish
+        function populateSelects() {
+            const options = employees.map(e => `<option value="${e.id}">${e.name} (${e.dept})</option>`).join('');
+            document.getElementById('modalEmpSelect').innerHTML = options;
+            document.getElementById('terminalEmpSelect').innerHTML = options;
+        }
+
+        // Tahrirlash modalini ochish
+        function openEditModal(id) {
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+            openModal('checkinModal');
+            document.getElementById('modalEmpSelect').value = emp.id;
+            document.getElementById('modalStatusType').value = emp.checkIn ? 'present' : 'absent';
+            document.getElementById('modalCheckIn').value = emp.checkIn || config.startTime;
+            document.getElementById('modalCheckOut').value = emp.checkOut || '';
+            toggleTimeInputs();
+        }
+
+        function toggleTimeInputs() {
+            const type = document.getElementById('modalStatusType').value;
+            document.getElementById('timeInputsWrapper').style.display = type === 'absent' ? 'none' : 'grid';
+        }
+
+        // Qo'lda vaqt saqlash formasi
+        document.getElementById('manualTimeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = Number(document.getElementById('modalEmpSelect').value);
+            const type = document.getElementById('modalStatusType').value;
+            const checkIn = document.getElementById('modalCheckIn').value;
+            const checkOut = document.getElementById('modalCheckOut').value;
+
+            employees = employees.map(emp => {
+                if (emp.id === id) {
+                    if (type === 'absent') return { ...emp, checkIn: null, checkOut: null };
+                    return { ...emp, checkIn: checkIn || getCurrentTimeStr(), checkOut: checkOut || '' };
+                }
+                return emp;
+            });
+
+            closeModal('checkinModal');
+            renderAll();
+            showToast("Davomat ma'lumoti yangilandi");
+        });
+
+        // Yangi xodim qo'shish formasi
+        document.getElementById('addEmpForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newEmp = {
+                id: Math.floor(108 + Math.random() * 890),
+                name: document.getElementById('newEmpName').value,
+                dept: document.getElementById('newEmpDept').value,
+                role: document.getElementById('newEmpRole').value,
+                checkIn: null,
+                checkOut: null
+            };
+            employees.push(newEmp);
+            e.target.reset();
+            closeModal('addEmpModal');
+            renderAll();
+            showToast("Yangi xodim qo'shildi");
+        });
+
+        // Ish vaqti sozlamalarini saqlash
+        function saveWorkSettings() {
+            config.startTime = document.getElementById('settingStartTime').value;
+            config.endTime = document.getElementById('settingEndTime').value;
+            config.graceMinutes = Number(document.getElementById('settingGrace').value);
+            localStorage.setItem('wt_config', JSON.stringify(config));
+            renderAll();
+            showToast("Ish vaqti tartibi yangilandi");
+        }
+
+        function resetDemoData() {
+            localStorage.clear();
+            config = { startTime: "09:00", endTime: "18:00", graceMinutes: 5 };
+            employees = JSON.parse(JSON.stringify(initialEmployees));
+            document.getElementById('settingStartTime').value = config.startTime;
+            document.getElementById('settingEndTime').value = config.endTime;
+            document.getElementById('settingGrace').value = config.graceMinutes;
+            renderAll();
+            showToast("Boshlang'ich demo ma'lumotlar tiklandi");
+        }
+
+        // Excel (CSV) eksport
+        function exportCSV() {
+            let csv = "\uFEFFID,Xodim,Bo'lim,Lavozim,Kelgan vaqti,Ketgan vaqti,Holat\n";
+            employees.forEach(e => {
+                const st = getAttendanceStatus(e);
+                csv += `${e.id},"${e.name}","${e.dept}","${e.role}",${e.checkIn || '-'},${e.checkOut || '-'},"${st.label}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Davomat_Hisoboti_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+            showToast("Hisobot fayli yuklab olindi");
+        }
+
+        // Tablarni almashtirish
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            const titles = {
+                attendance: "Kunlik Davomat Monitoringi",
+                terminal: "Elektron Kirish/Chiqish Terminali",
+                employees: "Xodimlar Bazasi",
+                settings: "Ish Vaqti Sozlamalari"
+            };
+            document.getElementById('headerTitle').textContent = titles[tabName];
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl bg-blue-600 text-white transition';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-300 hover:bg-slate-800 transition';
+                }
+            });
+
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+        }
+
+        function setFilter(filter) {
+            activeFilter = filter;
+            renderAll();
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            searchTerm = e.target.value;
+            renderAll();
+        });
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        // Jonli soat
+        function updateClock() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            document.getElementById('liveClock').textContent = now.toLocaleDateString('uz-UZ', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Dark / Light rejim
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            document.getElementById('themeIcon').className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+        });
+
+        // Mobil menyu
+        document.getElementById('openSidebar').addEventListener('click', () => document.getElementById('sidebar').classList.remove('-translate-x-full'));
+        document.getElementById('closeSidebar').addEventListener('click', () => document.getElementById('sidebar').classList.add('-translate-x-full'));
+
+        // Sozlamalarni inputga yuklash va ishga tushirish
+        document.getElementById('settingStartTime').value = config.startTime;
+        document.getElementById('settingEndTime').value = config.endTime;
+        document.getElementById('settingGrace').value = config.graceMinutes;
+        renderAll();
+    </script>
+</body>
+</html>
